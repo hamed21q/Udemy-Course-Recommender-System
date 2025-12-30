@@ -1,131 +1,131 @@
 # 🎓 Udemy Course Recommender System
 ### سیستم توصیه‌گر دوره‌های آموزشی یودمی
 
-این پروژه یک سیستم هوشمند برای پیشنهاد دوره‌های آموزشی بر اساس دیتاست Udemy است. ما با استفاده از تکنیک‌های یادگیری ماشین (K-Means Clustering و KNN)، دوره‌هایی را پیشنهاد می‌دهیم که هم از نظر محتوایی و هم از نظر ویژگی‌های ساختاری (قیمت، سطح، محبوبیت) به نیاز کاربر نزدیک باشند.
+<div align="center">
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)
+![Scikit-Learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+
+</div>
 
 ---
 
-## 🚀 راهنمای سریع راه‌اندازی (Installation)
+## 📄 درباره پروژه (About Project)
 
-برای اینکه پروژه روی سیستم شما اجرا شود، لطفاً مراحل زیر را دقیق انجام دهید.
+این پروژه یک سیستم هوشمند برای پیشنهاد دوره‌های آموزشی بر اساس دیتاست Udemy است. ما با استفاده از تکنیک‌های یادگیری ماشین (Machine Learning)، دوره‌هایی را پیشنهاد می‌دهیم که هم از نظر محتوایی و هم از نظر ویژگی‌های ساختاری به نیاز کاربر نزدیک باشند.
+
+### 🎯 اهداف اصلی
+- **تحلیل محتوا (Content Analysis):** کلاسترینگ دوره‌ها با استفاده از **K-Means** و TF-IDF بر روی عناوین.
+- **پیشنهاد دقیق (Recommendation):** استفاده از الگوریتم **KNN** و فاصله اقلیدسی روی ویژگی‌های عددی (قیمت، سطح، محبوبیت).
+- **رابط کاربری (UI):** یک محیط تعاملی وب با استفاده از **Streamlit**.
+
+---
+
+## 🛠 تکنولوژی‌های مورد استفاده (Tech Stack)
+
+| دسته بندی | تکنولوژی | توضیحات |
+| :--- | :--- | :--- |
+| **زبان** | `Python 3.10+` | زبان اصلی پروژه |
+| **داده** | `Pandas`, `NumPy` | پردازش و تحلیل داده‌ها |
+| **ML** | `Scikit-Learn` | الگوریتم‌های K-Means و KNN |
+| **NLP** | `NLTK`, `TF-IDF` | پردازش متن عنوان دوره‌ها |
+| **UI** | `Streamlit` | رابط کاربری وب |
+
+---
+
+## 📂 ساختار پروژه (Directory Structure)
+
+درک ساختار پوشه‌ها برای هماهنگی تیم ضروری است. لطفاً فایل‌های خود را دقیقاً در مسیرهای تعیین شده قرار دهید.
+
+```text
+udemy-recommender/
+├── 📁 app/                 # رابط کاربری (Frontend)
+│   └── main.py             # فایل اصلی اجرای استریم‌لیت
+├── 📁 data/                # داده‌ها (Data)
+│   ├── 📄 raw/             # فایل خام دیتاست (دانلود شده از Kaggle)
+│   └── 📄 processed/       # فایل‌های تمیز و اسکیل شده (خروجی کدها)
+├── 📁 models/              # مدل‌های ذخیره شده (Saved Models)
+│   ├── kmeans_model.pkl    
+│   └── tfidf_vectorizer.pkl
+├── 📁 notebooks/           # محیط‌های آزمایشی (Jupyter Notebooks)
+├── 📁 src/                 # کدهای اصلی (Source Code)
+│   ├── preprocessing.py    # پیش‌پردازش داده‌ها
+│   ├── model_training.py   # آموزش مدل‌های ML
+│   └── recommender.py      # منطق سیستم پیشنهاددهنده
+├── 📄 requirements.txt     # لیست کتابخانه‌ها
+└── 📄 README.md            # مستندات پروژه
+```
+
+---
+
+## 👥 نقش‌ها و وظایف (Roles & Responsibilities)
+
+| نقش (Role) | وظیفه (Task) | فایل‌های مرتبط |
+| :--- | :--- | :--- |
+| **👨‍💻 Data Engineer** | تمیزسازی داده‌ها، مدیریت مقادیر گم‌شده، اسکیل کردن ویژگی‌ها (Log/MinMax) | `src/preprocessing.py` |
+| **🧠 ML Engineer (Clustering)** | تبدیل متن به بردار (TF-IDF)، آموزش مدل K-Means برای یافتن تاپیک‌ها | `src/model_training.py` |
+| **🤝 ML Engineer (Recommender)** | پیاده‌سازی منطق KNN، لود کردن مدل‌ها و تابع `recommend` | `src/recommender.py` |
+| **🎨 UI Developer** | طراحی رابط کاربری، فیلترها (قیمت، سطح)، و اتصال توابع به UI | `app/main.py` |
+
+---
+
+## � راهنمای راه‌اندازی (Installation Guide)
 
 ### ۱. دریافت پروژه (Clone)
-ابتدا ترمینال یا CMD را باز کنید و دستور زیر را بزنید تا پروژه روی سیستم شما دانلود شود:
 ```bash
 git clone https://github.com/mohammadha98/Udemy-Course-Recommender-System.git
 cd udemy-recommender
+```
 
 ### ۲. ساخت محیط مجازی (Virtual Environment)
-برای اینکه کتابخانه‌های پروژه با پایتون سیستم شما تداخل نداشته باشند، یک محیط مجازی بسازید:
+برای جلوگیری از تداخل کتابخانه‌ها، حتما از محیط مجازی استفاده کنید.
 
-**در ویندوز (Windows):**
-bash
+**Windows:**
+```bash
 python -m venv venv
 .\venv\Scripts\activate
+```
 
-**در مک یا لینوکس (Mac/Linux):**
-bash
+**Mac/Linux:**
+```bash
 python3 -m venv venv
 source venv/bin/activate
-*(نشانه موفقیت: بعد از اجرا باید `(venv)` را در ابتدای خط فرمان ببینید.)*
+```
 
-### ۳. نصب کتابخانه‌ها
-تمام کتابخانه‌های لازم در فایل `requirements.txt` لیست شده‌اند. آن‌ها را نصب کنید:
-bash
-pip install -r requirements.txt
-
----
-
-## 📂 ساختار پروژه و فایل‌ها
-
-درک ساختار پوشه‌ها برای هماهنگی تیم ضروری است:
-
-text
-udemy-recommender/
-│
-├── data/                      # محل ذخیره داده‌ها
-│   ├── raw/                   # فایل خام دیتاست (دانلود شده از Kaggle)
-│   └── processed/             # فایل‌های تمیز و اسکیل شده (خروجی کدها)
-│
-├── models/                    # محل ذخیره مدل‌های آموزش دیده (pkl files)
-│   ├── kmeans_model.pkl       # مدل کلاسترینگ
-│   └── tfidf_vectorizer.pkl   # تبدیل‌گر متن به عدد
-│
-├── src/                       # سورس کدهای اصلی (محل کار تیم فنی)
-│   ├── preprocessing.py       # کد تمیزسازی و آماده‌سازی داده (Data Engineer)
-│   ├── model_training.py      # کد آموزش مدل K-Means (ML Engineer 1)
-│   ├── recommender.py         # موتور پیشنهاد دهنده KNN (ML Engineer 2)
-│   └── app.py                 # رابط کاربری Streamlit (UI Developer)
-│
-├── notebooks/                 # فایل‌های ژوپیتر برای تست و تحلیل اولیه
-├── requirements.txt           # لیست وابستگی‌ها
-└── README.md                  # راهنمای پروژه
-
----
-
-## 👥 تقسیم وظایف و راهنمای اعضای تیم
-
-هر عضو گروه مسئول بخش خاصی از پروژه است. لطفاً بخش مربوط به خود را مطالعه کنید:
-
-### 👤 نقش ۱: مهندس داده (Data Engineer)
-*   **وظیفه:** آماده‌سازی داده‌های خام برای مدل‌سازی.
-*   **فایل مربوطه:** `src/preprocessing.py`
-*   **کارهایی که انجام شده:**
-1.  حذف داده‌های تکراری و مدیریت مقادیر گم‌شده.
-2.  تبدیل ستون `level` به عدد (Encoding).
-3.  نرمال‌سازی ستون‌های عددی (`MinMaxScaler`) بین ۰ و ۱.
-4.  اعمال تبدیل لگاریتمی روی `subscribers` و `reviews` برای کاهش کجی داده (Skewness).
-*   **خروجی:** فایل `data/processed/udemy_courses_processed.csv`.
-
-### 👤 نقش ۲: مهندس یادگیری ماشین ۱ (Clustering Expert)
-*   **وظیفه:** گروه‌بندی دوره‌ها برای کشف موضوعات پنهان.
-*   **فایل مربوطه:** `src/model_training.py`
-*   **اقدامات:**
-1.  استفاده از `TfidfVectorizer` روی عنوان دوره‌ها (`course_title`).
-2.  ترکیب بردارهای متنی با ویژگی‌های عددیِ اسکیل شده.
-3.  اجرای الگوریتم **K-Means** (با k=15 یا 20).
-*   **خروجی:** ذخیره مدل در پوشه `models/` و تولید فایل `udemy_courses_clustered.csv` که ستون `cluster_label` دارد.
-
-### 👤 نقش ۳: مهندس یادگیری ماشین ۲ (Recommendation Engine)
-*   **وظیفه:** نوشتن منطق پیشنهاددهی نهایی.
-*   **فایل مربوطه:** `src/recommender.py`
-*   **اقدامات:**
-1.  دریافت ورودی کاربر (یک دوره خاص یا علایق).
-2.  فیلتر کردن دوره‌ها بر اساس "کلاستر مشابه" (خروجی نقش قبلی).
-3.  اجرای الگوریتم **Nearest Neighbors (KNN)** داخل آن کلاستر برای پیدا کردن شبیه‌ترین دوره‌ها.
-*   **خروجی:** تابعی که لیست ۵ دوره پیشنهادی را برمی‌گرداند.
-
-### 👤 نقش ۴: رابط کاربری و مستندات (UI & Documentation)
-*   **وظیفه:** ساخت ظاهر برنامه و تدوین گزارش نهایی.
-*   **فایل مربوطه:** `src/app.py` و فایل PDF گزارش.
-*   **اقدامات:**
-1.  ساخت رابط کاربری با کتابخانه **Streamlit**.
-2.  ایجاد فیلترها (اسلایدر قیمت، انتخاب سطح).
-3.  نمایش نتایج به صورت کارت‌های زیبا.
-4.  رسم نمودارها و دیاگرام‌های پروژه (Mermaid Charts) برای گزارش استاد.
-
----
-
-## 🏃‍♂️ نحوه اجرای پروژه (Workflow)
-
-برای اجرای کامل پروژه از ابتدا تا انتها، اسکریپت‌ها را به ترتیب زیر اجرا کنید:
-
-1.  **پیش‌پردازش داده‌ها:**
-
+### ۳. نصب وابستگی‌ها (Dependencies)
 ```bash
-    python src/preprocessing.py
-آموزش مدل:
+pip install -r requirements.txt
+```
 
-content_copy
-bash
-    python src/model_training.py
-اجرای برنامه (رابط کاربری):
+---
 
-content_copy
-bash
-    streamlit run src/app.py
-💡 نکات مهم برای تیم
-فایل‌های بزرگ: فایل‌های داخل پوشه data/ و models/ را تغییر نام ندهید چون کدها به همین نام‌ها وابسته هستند.
-تداخل کد: قبل از شروع کار روی فایل خود، حتماً آخرین تغییرات را با git pull دریافت کنید.
-باگ و خطا: اگر به خطایی برخوردید، اول چک کنید که pip install را انجام داده‌اید و محیط مجازی (venv) فعال است.
-موفق باشید! 💪
+## 🏃‍♂️ نحوه اجرا (How to Run)
+
+برای اجرای کامل پایپ‌لاین، دستورات زیر را به ترتیب در ترمینال وارد کنید:
+
+#### ۱. آماده‌سازی داده‌ها
+```bash
+python src/preprocessing.py
+```
+
+#### ۲. آموزش مدل
+```bash
+python src/model_training.py
+```
+
+#### ۳. اجرای اپلیکیشن
+```bash
+streamlit run app/main.py
+```
+
+---
+
+<div align="center">
+
+**موفق باشید! 💪**
+<br>
+<sub>Created for the University ML Project Team</sub>
+
+</div>
