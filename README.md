@@ -1,131 +1,139 @@
-# 🎓 Udemy Course Recommender System
-### سیستم توصیه‌گر دوره‌های آموزشی یودمی
+# 🎓 سیستم توصیه‌گر دوره‌های یودمی (Udemy Course Recommender System)
 
-<div align="center">
-
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)
-![Scikit-Learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-
-</div>
+سیستم توصیه‌گر دوره‌های یودمی یک پروژه دانشگاهی است که با ترکیب ویژگی‌های عددی و متنی، دوره‌های مشابه را پیشنهاد می‌دهد. در این پروژه از دو مرحله اصلی استفاده می‌کنیم:
+- مرحله ۱: خوشه‌بندی دوره‌ها با **K-Means** بر اساس `course_title` (TF-IDF) و ویژگی‌های عددی.
+- مرحله ۲: توصیه دوره‌های مشابه با **KNN** (فاصله اقلیدسی) روی ویژگی‌های عددیِ اسکیل‌شده (مثل `price`, `num_subscribers`, `level` و ...).
 
 ---
 
-## 📄 درباره پروژه (About Project)
-
-این پروژه یک سیستم هوشمند برای پیشنهاد دوره‌های آموزشی بر اساس دیتاست Udemy است. ما با استفاده از تکنیک‌های یادگیری ماشین (Machine Learning)، دوره‌هایی را پیشنهاد می‌دهیم که هم از نظر محتوایی و هم از نظر ویژگی‌های ساختاری به نیاز کاربر نزدیک باشند.
-
-### 🎯 اهداف اصلی
-- **تحلیل محتوا (Content Analysis):** کلاسترینگ دوره‌ها با استفاده از **K-Means** و TF-IDF بر روی عناوین.
-- **پیشنهاد دقیق (Recommendation):** استفاده از الگوریتم **KNN** و فاصله اقلیدسی روی ویژگی‌های عددی (قیمت، سطح، محبوبیت).
-- **رابط کاربری (UI):** یک محیط تعاملی وب با استفاده از **Streamlit**.
-
----
-
-## 🛠 تکنولوژی‌های مورد استفاده (Tech Stack)
-
-| دسته بندی | تکنولوژی | توضیحات |
-| :--- | :--- | :--- |
-| **زبان** | `Python 3.10+` | زبان اصلی پروژه |
-| **داده** | `Pandas`, `NumPy` | پردازش و تحلیل داده‌ها |
-| **ML** | `Scikit-Learn` | الگوریتم‌های K-Means و KNN |
-| **NLP** | `NLTK`, `TF-IDF` | پردازش متن عنوان دوره‌ها |
-| **UI** | `Streamlit` | رابط کاربری وب |
+## فهرست مطالب
+- معرفی و اهداف
+- پیش‌نیازها
+- راه‌اندازی سریع
+- ساختار پوشه‌ها
+- گردش کار پروژه
+- نقش‌ها و مسئولیت‌ها
+- اجرای رابط کاربری
+- نکات مهم
+- سوالات متداول
 
 ---
 
-## 📂 ساختار پروژه (Directory Structure)
-
-درک ساختار پوشه‌ها برای هماهنگی تیم ضروری است. لطفاً فایل‌های خود را دقیقاً در مسیرهای تعیین شده قرار دهید.
-
-```text
-udemy-recommender/
-├── 📁 app/                 # رابط کاربری (Frontend)
-│   └── main.py             # فایل اصلی اجرای استریم‌لیت
-├── 📁 data/                # داده‌ها (Data)
-│   ├── 📄 raw/             # فایل خام دیتاست (دانلود شده از Kaggle)
-│   └── 📄 processed/       # فایل‌های تمیز و اسکیل شده (خروجی کدها)
-├── 📁 models/              # مدل‌های ذخیره شده (Saved Models)
-│   ├── kmeans_model.pkl    
-│   └── tfidf_vectorizer.pkl
-├── 📁 notebooks/           # محیط‌های آزمایشی (Jupyter Notebooks)
-├── 📁 src/                 # کدهای اصلی (Source Code)
-│   ├── preprocessing.py    # پیش‌پردازش داده‌ها
-│   ├── model_training.py   # آموزش مدل‌های ML
-│   └── recommender.py      # منطق سیستم پیشنهاددهنده
-├── 📄 requirements.txt     # لیست کتابخانه‌ها
-└── 📄 README.md            # مستندات پروژه
-```
+## معرفی و اهداف
+- هدف: ساخت یک سیستم توصیه‌گر هیبرید که علاوه بر متن عنوان دوره، از ویژگی‌های عددی برای یافتن شباهت‌ها استفاده کند.
+- خروجی‌ها:
+  - خوشه‌های موضوعی دوره‌ها (برچسب `cluster_label`)
+  - لیست دوره‌های پیشنهادی برای هر ورودی کاربر
+- تکنولوژی‌ها: `Python`, `Scikit-learn`, `Pandas`, `NumPy`, `Streamlit`, `NLTK`, `Matplotlib`
 
 ---
 
-## 👥 نقش‌ها و وظایف (Roles & Responsibilities)
-
-| نقش (Role) | وظیفه (Task) | فایل‌های مرتبط |
-| :--- | :--- | :--- |
-| **👨‍💻 Data Engineer** | تمیزسازی داده‌ها، مدیریت مقادیر گم‌شده، اسکیل کردن ویژگی‌ها (Log/MinMax) | `src/preprocessing.py` |
-| **🧠 ML Engineer (Clustering)** | تبدیل متن به بردار (TF-IDF)، آموزش مدل K-Means برای یافتن تاپیک‌ها | `src/model_training.py` |
-| **🤝 ML Engineer (Recommender)** | پیاده‌سازی منطق KNN، لود کردن مدل‌ها و تابع `recommend` | `src/recommender.py` |
-| **🎨 UI Developer** | طراحی رابط کاربری، فیلترها (قیمت، سطح)، و اتصال توابع به UI | `app/main.py` |
+## پیش‌نیازها
+- Python 3.10 یا 3.11 (پیشنهادی برای سازگاری بهتر با نسخه‌های پکیج‌ها)
+- دسترسی به اینترنت برای دانلود دیتاست و وابستگی‌ها
+- ابزار Git (برای مدیریت کد)
 
 ---
 
-## � راهنمای راه‌اندازی (Installation Guide)
+## راه‌اندازی سریع
 
-### ۱. دریافت پروژه (Clone)
-```bash
-git clone https://github.com/mohammadha98/Udemy-Course-Recommender-System.git
-cd udemy-recommender
-```
-
-### ۲. ساخت محیط مجازی (Virtual Environment)
-برای جلوگیری از تداخل کتابخانه‌ها، حتما از محیط مجازی استفاده کنید.
-
-**Windows:**
-```bash
+### ۱) ساخت محیط مجازی (ویندوز)
+```powershell
 python -m venv venv
 .\venv\Scripts\activate
 ```
 
-**Mac/Linux:**
+### ۲) ساخت محیط مجازی (مک/لینوکس)
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-### ۳. نصب وابستگی‌ها (Dependencies)
+### ۳) نصب وابستگی‌ها
 ```bash
 pip install -r requirements.txt
 ```
 
+### ۴) قرار دادن دیتاست
+- فایل CSV دیتاست Udemy را داخل پوشه `data/raw/` قرار دهید.
+- در صورت نیاز می‌توانید از `kagglehub` برای دریافت دیتاست استفاده کنید (پس از تنظیم توکن در محیط):
+```python
+import kagglehub
+path = kagglehub.dataset_download("owner/dataset-name")  # مثال: "udemy/udemy-courses"
+print(path)  # مسیر فایل‌ها را چاپ می‌کند
+```
+
 ---
 
-## 🏃‍♂️ نحوه اجرا (How to Run)
+## ساختار پوشه‌ها
+```text
+udemy-recomendation-system/
+├── app/
+│   └── main.py               # رابط کاربری Streamlit (UI Developer)
+├── data/
+│   ├── raw/                  # دیتاست خام (CSV)
+│   └── processed/            # خروجی‌های پاک‌سازی و ویژگی‌سازی
+├── models/                   # مدل‌ها و آرتیفکت‌ها (pkl/joblib)
+├── notebooks/                # نوت‌بوک‌ها برای بررسی و آزمایش
+├── src/
+│   ├── preprocessing.py      # تمیزسازی و آماده‌سازی داده (Data Engineer)
+│   ├── model_training.py     # بردارسازی و خوشه‌بندی (ML Engineer)
+│   └── recommender.py        # منطق توصیه (ML Engineer)
+├── requirements.txt          # وابستگی‌های نسخه‌دار
+└── README.md                 # این فایل راهنما
+```
 
-برای اجرای کامل پایپ‌لاین، دستورات زیر را به ترتیب در ترمینال وارد کنید:
+---
 
-#### ۱. آماده‌سازی داده‌ها
+## گردش کار پروژه
+۱) پیش‌پردازش داده‌ها
 ```bash
 python src/preprocessing.py
 ```
 
-#### ۲. آموزش مدل
+۲) آموزش مدل‌ها (TF-IDF + K-Means)
 ```bash
 python src/model_training.py
 ```
 
-#### ۳. اجرای اپلیکیشن
+۳) اجرای رابط کاربری
 ```bash
 streamlit run app/main.py
 ```
 
 ---
 
-<div align="center">
+## نقش‌ها و مسئولیت‌ها
+- Data Engineer: فایل `src/preprocessing.py`
+  - بارگذاری CSV، حذف مقادیر گم‌شده/تکراری، تبدیل لگاریتمی ویژگی‌های کج، اسکیل‌کردن ویژگی‌های عددی، آماده‌سازی متن عنوان دوره برای TF-IDF.
+- ML Engineer: فایل‌های `src/model_training.py` و `src/recommender.py`
+  - بردارسازی متن با TF-IDF، آموزش K-Means، ذخیره مدل‌ها و بردار‌سازها، پیاده‌سازی KNN برای توصیه درون خوشه/بر اساس ویژگی‌ها.
+- UI Developer: فایل `app/main.py`
+  - ساخت رابط Streamlit، جستجو/فیلترها، نمایش نتایج و نمودارها، اتصال به ماژول‌های `src`.
+- Documentation & QA:
+  - بهبود README، تست‌های پایه، بررسی سازگاری اجرا روی سیستم‌های مختلف.
 
-**موفق باشید! 💪**
-<br>
-<sub>Created for the University ML Project Team</sub>
+---
 
-</div>
+## نکات مهم
+- نسخه‌ها در `requirements.txt` پین شده‌اند تا از تداخل جلوگیری شود.
+- پیش از اجرا، محیط مجازی را فعال کنید.
+- نام فایل‌ها و مسیرها را در `data/` و `models/` تغییر ندهید مگر اینکه کدها را مطابق آن اصلاح کنید.
+- اگر از `NLTK` استفاده می‌کنید، ممکن است نیاز به دانلود Stopwords داشته باشید:
+```bash
+python -m nltk.downloader stopwords
+```
+
+---
+
+## سوالات متداول
+- خطای نصب پکیج‌ها؟
+  - نسخه پایتون را بررسی کنید، سپس دوباره `pip install -r requirements.txt` اجرا کنید و از فعال بودن `venv` مطمئن شوید.
+- اجرای Streamlit مشکل دارد؟
+  - مسیر را بررسی کنید: `streamlit run app/main.py`. در صورت خطا، لاگ ترمینال را مطالعه کنید.
+- دیتاست پیدا نمی‌شود؟
+  - مطمئن شوید فایل CSV داخل `data/raw/` قرار گرفته باشد و نام/فرمت صحیح باشد.
+
+---
+
+با آرزوی موفقیت برای شما ✨
