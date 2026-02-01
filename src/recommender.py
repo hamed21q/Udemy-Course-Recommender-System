@@ -2,7 +2,9 @@ import pandas as pd
 import numpy as np
 import pickle
 import os
-from sklearn.neighbors import NearestNeighbors
+import difflib
+from sklearn.metrics.pairwise import cosine_similarity
+from scipy.sparse import hstack, csr_matrix
 
 class CourseRecommender:
     def __init__(self, model_path: str, vectorizer_path: str, data_path: str):
@@ -20,22 +22,23 @@ class CourseRecommender:
         self.model = None
         self.vectorizer = None
         self.data = None
+        self.feature_matrix = None
         
         # Load resources automatically on initialization
         self.load_resources()
 
     def load_resources(self):
         """
-        Load models and data.
+        Load models and data, and build the weighted feature matrix for KNN.
         """
         try:
-            # Load K-Means model
+            # Load K-Means model (Optional, kept for compatibility/reference)
             if os.path.exists(self.model_path):
                 with open(self.model_path, 'rb') as f:
                     self.model = pickle.load(f)
                 print(f"✅ Loaded K-Means model from {self.model_path}")
             else:
-                print(f"❌ K-Means model not found at {self.model_path}")
+                print(f"⚠️ K-Means model not found at {self.model_path} (Not critical for Hybrid Filtering)")
 
             # Load TF-IDF vectorizer
             if os.path.exists(self.vectorizer_path):
@@ -44,6 +47,7 @@ class CourseRecommender:
                 print(f"✅ Loaded TF-IDF vectorizer from {self.vectorizer_path}")
             else:
                 print(f"❌ TF-IDF vectorizer not found at {self.vectorizer_path}")
+                return
 
             # Load clustered data
             if os.path.exists(self.data_path):
@@ -64,6 +68,38 @@ class CourseRecommender:
                     print("✅ All required columns found in dataset")
             else:
                 print(f"❌ Dataset not found at {self.data_path}")
+                return
+
+            # ---------------------------------------------------------
+            # Step 2: Feature Re-Weighting (Fixing the Clusters)
+            # ---------------------------------------------------------
+            print("🏗️ Building Weighted Feature Matrix for Content-Based Filtering...")
+
+            # 1. Generate TF-IDF vectors for course_title
+            # We transform the titles in the current dataset to ensure alignment
+            titles = self.data['course_title'].fillna('')
+            tfidf_matrix = self.vectorizer.transform(titles)
+
+            # CRITICAL: Multiply TF-IDF matrix by a scalar weight
+            # This increases the importance of semantic similarity (title match) over numerical similarity
+            TEXT_WEIGHT = 3.0
+            tfidf_matrix = tfidf_matrix * TEXT_WEIGHT
+            print(f"   - Applied scalar weight of {TEXT_WEIGHT} to Text Features (TF-IDF)")
+
+            # 2. Get Scaled Numerical Features
+            numerical_cols = [
+                'scaled_price', 'scaled_content_duration',
+                'scaled_log_subscribers', 'scaled_log_reviews',
+                'scaled_level_encoded', 'scaled_num_lectures'
+            ]
+            numerical_matrix = self.data[numerical_cols].fillna(0).values
+
+            # 3. Combine Features (Sparse Stack)
+            # We use csr_matrix for numerical features to efficiently stack with sparse TF-IDF matrix
+            self.feature_matrix = hstack([tfidf_matrix, csr_matrix(numerical_matrix)])
+            # Convert to CSR for efficient slicing/computations
+            self.feature_matrix = self.feature_matrix.tocsr()
+            print(f"   - Constructed Feature Matrix with shape: {self.feature_matrix.shape}")
 
         except Exception as e:
             print(f"❌ Error loading resources: {e}")
@@ -71,95 +107,137 @@ class CourseRecommender:
             self.vectorizer = None
             self.data = None
 
-    def recommend(self, course_title: str = None, n_recommendations: int = 5) -> pd.DataFrame:
+    def recommend(self, course_title: str = None, n_recommendations: int = 5,
+                 min_price: float = None, max_price: float = None,
+                 min_duration: float = None, max_duration: float = None,
+                 level: str = None) -> pd.DataFrame:
         """
-        Generate course recommendations using two-stage hybrid approach:
-        Stage 1: Filter by same cluster (K-Means on TF-IDF + numerical features)
-        Stage 2: KNN similarity on scaled numerical features within cluster
+        Generate course recommendations using Cluster-Based Filtering (Hybrid Approach).
 
-        Args:
-            course_title (str): Title of the course to find similar courses for.
-            n_recommendations (int): Number of recommendations to return.
-
-        Returns:
-            pd.DataFrame: DataFrame of recommended courses with similarity scores.
+        Methodology:
+        1. Fuzzy Match: Find the closest existing course title (Anchor).
+        2. Cluster Identification: Determine the cluster of the Anchor course.
+        3. Cluster Filtering: Restrict candidates ONLY to that cluster.
+        4. Similarity Ranking: Calculate Cosine Similarity between Anchor and Candidates.
+        5. Filtering: Apply user filters (price, duration, level).
         """
         # Validation checks
-        if self.data is None:
-            print("❌ No data loaded. Cannot generate recommendations.")
+        if self.data is None or self.feature_matrix is None:
+            print("❌ System not initialized (missing data or model).")
             return pd.DataFrame()
 
         if course_title is None:
             print("❌ Please provide a course title.")
             return pd.DataFrame()
 
-        # Stage 1: Find the input course and its cluster
-        input_course = self.data[self.data['course_title'].str.contains(course_title, case=False, na=False)]
+        # ---------------------------------------------------------
+        # Step 1: Fuzzy Matching (Anchor Course Strategy)
+        # ---------------------------------------------------------
+        all_titles = self.data['course_title'].astype(str).tolist()
+        
+        # Use difflib to find close matches
+        matches = difflib.get_close_matches(course_title, all_titles, n=1, cutoff=0.4)
 
-        if input_course.empty:
-            print(f"❌ Course '{course_title}' not found in dataset.")
-            print("💡 Try using the search_courses method to find available courses.")
+        if not matches:
+            print(f"❌ No similar course found for '{course_title}'.")
+            print("💡 Try checking the spelling or using broader terms.")
             return pd.DataFrame()
 
-        # Use the first match if multiple courses found
-        if len(input_course) > 1:
-            print(f"⚠️ Found {len(input_course)} courses matching '{course_title}'. Using the first match:")
-            print(f"   Selected: {input_course.iloc[0]['course_title']}")
+        anchor_title = matches[0]
+        print(f"🔗 Fuzzy Match Found: '{anchor_title}' (Anchor for recommendation)")
 
-        input_course = input_course.iloc[0]
-        input_cluster = input_course['cluster_label']
-        input_course_id = input_course['course_id']
+        # Find the index of the anchor course
+        anchor_indices = self.data.index[self.data['course_title'] == anchor_title].tolist()
+        if not anchor_indices:
+            print("❌ Error finding anchor index.")
+            return pd.DataFrame()
+        
+        anchor_idx = anchor_indices[0]
+        anchor_course_id = self.data.loc[anchor_idx, 'course_id']
+        
+        # ---------------------------------------------------------
+        # Step 2: Context Extraction (Cluster Identification)
+        # ---------------------------------------------------------
+        target_cluster = self.data.loc[anchor_idx, 'cluster_label']
+        print(f"🎯 Target Cluster: {target_cluster}")
 
-        print(f"📚 Input course: {input_course['course_title']}")
-        print(f"🏷️ Cluster: {input_cluster}")
-
-        # Filter courses in the same cluster
-        cluster_courses = self.data[self.data['cluster_label'] == input_cluster].copy()
-        print(f"🔍 Found {len(cluster_courses)} courses in the same cluster")
-
-        # Remove the input course from recommendations
-        cluster_courses = cluster_courses[cluster_courses['course_id'] != input_course_id]
-
-        if len(cluster_courses) == 0:
-            print("❌ No other courses found in the same cluster.")
+        # ---------------------------------------------------------
+        # Step 3: Filter Candidates (Cluster Boundary Enforcement)
+        # ---------------------------------------------------------
+        # Create a subset of courses that belong ONLY to that specific cluster
+        candidate_indices = self.data.index[self.data['cluster_label'] == target_cluster].tolist()
+        
+        if not candidate_indices:
+            print("❌ No candidates found in the target cluster.")
             return pd.DataFrame()
 
-        # Stage 2: KNN on scaled numerical features within the cluster
-        feature_columns = [
-            'scaled_price', 'scaled_content_duration',
-            'scaled_log_subscribers', 'scaled_log_reviews',
-            'scaled_level_encoded', 'scaled_num_lectures'
-        ]
+        # Get vectors for anchor and candidates
+        anchor_vector = self.feature_matrix[anchor_idx]
+        candidate_vectors = self.feature_matrix[candidate_indices]
 
-        # Prepare feature matrices
-        input_features = input_course[feature_columns].values.reshape(1, -1)
-        cluster_features = cluster_courses[feature_columns].values
+        # ---------------------------------------------------------
+        # Step 4: Similarity Ranking (Cosine Similarity)
+        # ---------------------------------------------------------
+        # Compute cosine similarity manually between anchor and cluster candidates
+        # Result is shape (1, n_candidates)
+        similarities = cosine_similarity(anchor_vector, candidate_vectors).flatten()
 
-        # Handle edge case: if cluster has fewer courses than requested
-        actual_n_recommendations = min(n_recommendations, len(cluster_courses))
+        # Create a DataFrame for candidates
+        candidates = self.data.iloc[candidate_indices].copy()
+        candidates['similarity_score'] = similarities
+        candidates['cosine_distance'] = 1 - similarities # for reference
 
-        # Calculate Euclidean distances
-        from sklearn.metrics.pairwise import euclidean_distances
-        distances = euclidean_distances(input_features, cluster_features)[0]
+        # Remove the anchor course itself
+        candidates = candidates[candidates['course_id'] != anchor_course_id]
 
-        # Get indices of most similar courses (smallest distances)
-        similar_indices = np.argsort(distances)[:actual_n_recommendations]
+        # ---------------------------------------------------------
+        # Step 5: Apply User Filters
+        # ---------------------------------------------------------
+        if min_price is not None:
+            candidates = candidates[candidates['price'] >= min_price]
+        if max_price is not None:
+            candidates = candidates[candidates['price'] <= max_price]
+        
+        if min_duration is not None:
+            candidates = candidates[candidates['content_duration'] >= min_duration]
+        if max_duration is not None:
+            candidates = candidates[candidates['content_duration'] <= max_duration]
 
-        # Prepare results
-        recommendations = cluster_courses.iloc[similar_indices].copy()
-        recommendations['similarity_score'] = 1 / (1 + distances[similar_indices])  # Convert distance to similarity (0-1)
-        recommendations['euclidean_distance'] = distances[similar_indices]
+        if level is not None and level != 'All Levels':
+             candidates = candidates[candidates['level'] == level]
+
+        # Sort by similarity score (descending)
+        candidates = candidates.sort_values(by='similarity_score', ascending=False)
+
+        # ---------------------------------------------------------
+        # Step 6: Quality Ranking (Re-introduce Popularity)
+        # ---------------------------------------------------------
+        # Take the top N candidates based on semantic similarity (e.g., top 20)
+        # This ensures we are only ranking RELEVANT courses
+        top_candidates_pool = candidates.head(20).copy()
+
+        # Sort this pool by number of reviews (descending) to surface the "Best" courses
+        # We can also use a mix of rating and reviews if available, but reviews is a strong signal of social proof
+        if 'num_reviews' in top_candidates_pool.columns:
+            top_candidates_pool = top_candidates_pool.sort_values(by='num_reviews', ascending=False)
+        
+        # Limit to requested number
+        result = top_candidates_pool.head(n_recommendations).copy()
+
+        if len(result) == 0:
+            print("❌ No courses found matching the criteria after filtering.")
+            return pd.DataFrame()
 
         # Select relevant columns for output
         output_columns = [
             'course_id', 'course_title', 'url', 'price', 'level',
             'num_subscribers', 'num_reviews', 'num_lectures', 'content_duration',
-            'subject', 'cluster_label', 'similarity_score', 'euclidean_distance'
+            'subject', 'cluster_label', 'similarity_score', 'cosine_distance'
         ]
 
         # Only include columns that exist in the data
-        available_columns = [col for col in output_columns if col in recommendations.columns]
-        result = recommendations[available_columns].reset_index(drop=True)
+        available_columns = [col for col in output_columns if col in result.columns]
+        result = result[available_columns].reset_index(drop=True)
 
         print(f"✅ Generated {len(result)} recommendations")
         return result
@@ -239,7 +317,7 @@ class CourseRecommender:
 # Example usage and testing
 if __name__ == "__main__":
     # Test the recommender system
-    print("🚀 Testing Udemy Course Recommender System")
+    print("🚀 Testing Udemy Course Recommender System (Hybrid Cluster-Based)")
     print("=" * 50)
 
     # Initialize recommender with paths relative to project root
@@ -254,33 +332,17 @@ if __name__ == "__main__":
             data_path=os.path.join(project_root, "data", "clustered", "udemy_courses_clustered.csv")
         )
 
-        print("\n1. Testing search functionality:")
-        print("-" * 30)
-        # Search for Python courses
-        search_results = recommender.search_courses("python", max_results=3)
-        if not search_results.empty:
-            print(search_results[['course_title', 'price', 'level']].to_string())
-
-        print("\n2. Testing recommendation system:")
-        print("-" * 30)
-        # Get recommendations for the first course found (if any)
-        if not search_results.empty:
-            test_course_title = search_results.iloc[0]['course_title']
-            print(f"Getting recommendations for: {test_course_title}")
-
-            recommendations = recommender.recommend(test_course_title, n_recommendations=3)
-            if not recommendations.empty:
-                print("\nRecommended courses:")
-                display_cols = ['course_title', 'similarity_score', 'price', 'level']
-                available_display_cols = [col for col in display_cols if col in recommendations.columns]
-                print(recommendations[available_display_cols].to_string())
-            else:
-                print("No recommendations generated.")
-        else:
-            print("No courses found to test recommendations with.")
+        print("\n1. Testing 'Web Design' query (Quality Ranking Check):")
+        print("-" * 50)
+        recommendations = recommender.recommend("Web Design", n_recommendations=5)
+        
+        if not recommendations.empty:
+            print("\nRecommended courses:")
+            display_cols = ['course_title', 'cluster_label', 'similarity_score', 'num_reviews']
+            available_display_cols = [col for col in display_cols if col in recommendations.columns]
+            print(recommendations[available_display_cols].to_string(index=False))
 
     except Exception as e:
         print(f"❌ Error during testing: {e}")
-        print("💡 Make sure to run the preprocessing and model training scripts first:")
-        print("   python src/preprocessing.py")
-        print("   python src/model_training.py")
+        import traceback
+        traceback.print_exc()

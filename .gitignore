@@ -181,3 +181,9 @@ reports/figures/*
 # OS specific
 .DS_Store
 Thumbs.db
+
+
+/sample_clusters.py
+/test_filtering.py
+/test_model.py
+/test_hybrid.py
