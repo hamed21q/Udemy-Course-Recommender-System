@@ -5,16 +5,16 @@ from recommender import CourseRecommender
 
 # Set page configuration
 st.set_page_config(
-    page_title="Udemy Course Recommender",
+    page_title="سیستم پیشنهاد دوره‌های یودمی",
     page_icon="📚",
     layout="wide"
 )
 
 # Title and description
-st.title("📚 Udemy Course Recommender System")
+st.title("📚 سیستم پیشنهاد دوره‌های یودمی")
 st.markdown("""
-This application recommends Udemy courses based on content similarity and clustering.
-Enter a course title to find similar courses!
+این برنامه بر اساس شباهت محتوا و خوشه‌بندی، دوره‌های یودمی را پیشنهاد می‌دهد.
+عنوان یک دوره را وارد کنید تا دوره‌های مشابه را بیابید!
 """)
 
 @st.cache_resource
@@ -42,21 +42,21 @@ try:
     recommender = load_recommender()
     
     if recommender.data is None:
-        st.error("Failed to load data. Please check if the models and data are generated.")
+        st.error("بارگذاری داده‌ها ناموفق بود. لطفاً بررسی کنید مدل‌ها و داده‌ها تولید شده باشند.")
         # Provide option to see what paths were tried
         base_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(base_dir)
-        st.info(f"Looking for data at: {os.path.join(project_root, 'data', 'clustered', 'udemy_courses_clustered.csv')}")
+        st.info(f"مسیر داده: {os.path.join(project_root, 'data', 'clustered', 'udemy_courses_clustered.csv')}")
         st.stop()
         
 except Exception as e:
-    st.error(f"Error initializing recommender: {e}")
+    st.error(f"خطا در راه‌اندازی سامانه پیشنهاددهنده: {e}")
     st.stop()
 
 # Sidebar for configuration
-st.sidebar.header("Configuration")
+st.sidebar.header("تنظیمات")
 n_recommendations = st.sidebar.slider(
-    "Number of Recommendations",
+    "تعداد پیشنهادها",
     min_value=1,
     max_value=20,
     value=5,
@@ -64,7 +64,7 @@ n_recommendations = st.sidebar.slider(
 )
 
 # Filters
-st.sidebar.subheader("Filters")
+st.sidebar.subheader("فیلترها")
 
 # Dynamic ranges
 max_price = 200.0
@@ -76,7 +76,7 @@ if recommender.data is not None:
         max_duration = float(recommender.data['content_duration'].max())
 
 price_range = st.sidebar.slider(
-    "Price Range ($)",
+    "بازه قیمت (دلار)",
     min_value=0.0,
     max_value=max_price,
     value=(0.0, max_price),
@@ -84,7 +84,7 @@ price_range = st.sidebar.slider(
 )
 
 duration_range = st.sidebar.slider(
-    "Duration (Hours)",
+    "مدت زمان (ساعت)",
     min_value=0.0,
     max_value=max_duration,
     value=(0.0, max_duration),
@@ -92,15 +92,17 @@ duration_range = st.sidebar.slider(
 )
 
 # Level Filter
-level_options = ['All Levels', 'Beginner Level', 'Intermediate Level', 'Expert Level']
-selected_level = st.sidebar.selectbox("Difficulty Level", level_options)
+level_display = ['همه سطوح', 'سطح مبتدی', 'سطح متوسط', 'سطح پیشرفته']
+level_values = ['All Levels', 'Beginner Level', 'Intermediate Level', 'Expert Level']
+selected_level_label = st.sidebar.selectbox("سطح دشواری", level_display)
+selected_level = level_values[level_display.index(selected_level_label)]
 
 # Main input area
-course_title = st.text_input("Enter Course Title:", placeholder="e.g., Python for Beginners")
+course_title = st.text_input("عنوان دوره را وارد کنید:", placeholder="مثلاً: Python for Beginners")
 
-if st.button("Recommend", type="primary"):
+if st.button("دریافت پیشنهادها", type="primary"):
     if course_title:
-        with st.spinner("Finding recommendations..."):
+        with st.spinner("در حال یافتن پیشنهادها..."):
             # Call the recommend method as requested
             recommendations = recommender.recommend(
                 course_title=course_title,
@@ -113,7 +115,7 @@ if st.button("Recommend", type="primary"):
             )
             
             if not recommendations.empty:
-                st.success(f"Found {len(recommendations)} recommendations!")
+                st.success(f"{len(recommendations)} پیشنهاد یافت شد!")
                 
                 # Display recommendations
                 # Display the columns mentioned in requirements
@@ -121,28 +123,28 @@ if st.button("Recommend", type="primary"):
                     recommendations,
                     use_container_width=True,
                     column_config={
-                        "url": st.column_config.LinkColumn("Course Link"),
+                        "url": st.column_config.LinkColumn("لینک دوره"),
                         "similarity_score": st.column_config.ProgressColumn(
-                            "Similarity",
+                            "شباهت",
                             format="%.2f",
                             min_value=0,
                             max_value=1,
                         ),
                         "price": st.column_config.NumberColumn(
-                            "Price",
+                            "قیمت",
                             format="$%.2f"
                         ),
                         "content_duration": st.column_config.NumberColumn(
-                            "Duration (Hrs)",
+                            "مدت زمان (ساعت)",
                             format="%.1f"
                         )
                     }
                 )
             else:
-                st.warning("No recommendations found matching your criteria. Try adjusting filters or using a different course title.")
+                st.warning("هیچ پیشنهادی مطابق معیارهای شما یافت نشد. فیلترها را تغییر دهید یا عنوان دیگری وارد کنید.")
     else:
-        st.warning("Please enter a course title.")
+        st.warning("لطفاً عنوان دوره را وارد کنید.")
 
 # Footer
 st.markdown("---")
-st.caption("Built with Streamlit & Scikit-learn")
+st.caption("ساخته شده با Streamlit و Scikit-learn")

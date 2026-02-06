@@ -13,26 +13,16 @@ def load_data(save_raw_path='data/raw/udemy_courses.csv'):
     Load data from KaggleHub or local raw file.
     If local file doesn't exist, it downloads from Kaggle and saves a copy.
     """
-    print("⏳ [Data Engineer] Loading dataset...")
-    
-    # اگر فایل قبلاً ذخیره شده، از لوکال بخوان (برای سرعت بیشتر در دفعات بعد)
     if os.path.exists(save_raw_path):
-        print(f"✅ Found local raw data at {save_raw_path}")
+        print(f"Found local raw data at {save_raw_path}")
         return pd.read_csv(save_raw_path)
-    
     try:
-        # استفاده از کدی که شما فرستادید برای دانلود
-        print("⬇️ Downloading from KaggleHub...")
         df = kagglehub.load_dataset(
             KaggleDatasetAdapter.PANDAS,
             "andrewmvd/udemy-courses",
-            "" # file_path argument
+            "" 
         )
-        
-        # اطمینان از ساخت پوشه
         os.makedirs(os.path.dirname(save_raw_path), exist_ok=True)
-        
-        # ذخیره نسخه خام برای استفاده‌های بعدی
         df.to_csv(save_raw_path, index=False)
         print(f"✅ Dataset downloaded and saved to {save_raw_path}")
         return df
